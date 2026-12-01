@@ -9,28 +9,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def profile():
     result = json.loads((ROOT / 'recomplauncher.json').read_text(encoding='utf-8'))
-    # Given RECOMPLAUNCHER_DATA, the game copies what earlier builds wrote
-    # beside usr/bin/LostOdysseyRecomp into {data} once, then writes the marker
-    # and keeps everything in {data}. Until then it still uses usr/bin.
-    adopted = '{data}/.copied-from-program-folder'
-    old = '{install}/usr/bin'
-
-    def where(name):
-        return [{'path': f'{{data}}/{name}', 'if': adopted},
-                {'path': f'{old}/{name}', 'if': f'{old}/{name}'},
-                {'path': f'{{data}}/{name}'}]
-
+    # Given RECOMPLAUNCHER_DATA, the game keeps settings, saves, mods and
+    # caches there, never beside usr/bin/LostOdysseyRecomp.
     result['start'] = {
         'program': ['LostOdysseyRecomp.AppImage'],
         'env': {'LO_LOG_DIR': '{data}/logs', 'LO_NO_UPDATE': '1'},
     }
     result['prepare']['program'] = ['LostOdysseyRecomp.AppImage']
-    result['config'][0]['file'] = where('settings.ini')
-    # Backups made from an earlier place restore into the first entry.
-    result['saves'] = ['{data}/save', f'{old}/save', '{local}/lost-odyssey-recomp/save']
+    result['config'][0]['file'] = [{'path': '{data}/settings.ini'}]
+    # Same single entry, changed in place: earlier backups restore into it.
+    result['saves'] = ['{data}/save']
     result['folders'] = {
-        'saves': where('save'),
-        'mods': where('mods'),
+        'saves': [{'path': '{data}/save'}],
+        'mods': [{'path': '{data}/mods'}],
         'logs': [{'path': '{data}/logs'}],
     }
     # Linux releases have Vulkan DLSS/FSR SR, but no XeSS, neural rendering

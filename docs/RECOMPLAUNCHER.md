@@ -135,15 +135,16 @@ selection, the launcher catalog needs `assets.linux` set to
 AppImage. This game change does not modify the launcher catalog. For local testing, extract the
 bundle and use Developer tools → Add a build on that folder.
 
-The profile uses `{config}/lost-odyssey-recomp/settings.ini` and
-`{local}/lost-odyssey-recomp/save`, matching the game's XDG paths, including custom
-`XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Mods use `{local}/lost-odyssey-recomp/mods`; Linux mod loading
-remains experimental. Launcher sessions set `LO_LOG_DIR` to `{install}/logs` so the Logs action and
-crash-log collection have the same location. Standalone launches retain the game's normal XDG
-state-directory logs. User-provided `LO_SAVE_DIR` or `LO_LOG_FILE` overrides require corresponding
-launcher path adjustments.
+RecompLauncher runs the unpacked AppImage from the game's folder and passes `RECOMPLAUNCHER_DATA`
+(`{data}`). Given it, the game keeps everything it writes there, portable: `{data}/settings.ini`,
+`{data}/save`, `{data}/mods`, `{data}/profile`, shaders, caches and `game-path.txt`. The profile
+names those paths (Linux mod loading remains experimental), and launcher sessions set `LO_LOG_DIR` to `{data}/logs` so the Logs action and
+crash-log collection have the same location. Earlier builds wrote these files beside the program,
+in `{install}/usr/bin`; they are not moved. Without `RECOMPLAUNCHER_DATA` (the AppImage started
+directly, the Flatpak, the XDG layout) nothing changes. User-provided `LO_SAVE_DIR` or `LO_LOG_FILE`
+overrides require corresponding launcher path adjustments.
 
-Setup imports to `{install}/game` and persists `game-path.txt` in the XDG configuration directory.
+Setup imports to `{install}/game` and writes `game-path.txt` to `{data}`.
 Neither imported content nor user settings are shipped in the bundle. Flatpak, macOS and Android
 packages do not ship a launcher profile. Flatpak integration requires separate sandbox/path work.
 
