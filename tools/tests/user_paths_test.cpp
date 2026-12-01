@@ -6,9 +6,6 @@
 #include <iostream>
 #include <iterator>
 #include <string>
-#if !defined(_WIN32)
-#include <sys/stat.h>
-#endif
 
 namespace fs = std::filesystem;
 
@@ -36,82 +33,34 @@ static void WriteText(const fs::path& path, const std::string& text)
 // RecompLauncher's data folder takes over from the folder beside the executable.
 static void CheckLauncherData(const fs::path& root)
 {
-    namespace data = os::launcher_data;
     const auto program = root / "launcher/usr/bin";
     const auto recompdata = root / "launcher/recompdata";
-    const auto marker = recompdata / data::CopiedMarker;
     fs::create_directories(program);
     unsetenv("APPIMAGE");
 
-    // A fresh start: nothing to copy, the data folder is used at once.
+    // A fresh start uses the data folder at once, and makes it if needed.
     setenv("RECOMPLAUNCHER_DATA", recompdata.c_str(), 1);
     os::user_paths::Initialize(program);
-    Check(fs::is_regular_file(marker), "fresh start did not write the marker");
+    Check(fs::is_directory(recompdata), "the data folder was not made");
     Check(os::user_paths::UsePortableLayout(), "launcher data is not a portable layout");
     Check(os::user_paths::PortableRoot(program) == recompdata, "fresh start did not use the data folder");
-    Check(!fs::exists(recompdata / "settings.ini"), "fresh start invented a settings file");
-    fs::remove_all(root / "launcher");
+    Check(fs::is_empty(recompdata), "fresh start wrote into the data folder");
 
-    // A start with an earlier build's files beside the executable.
-    fs::create_directories(program);
+    // Files an earlier build left beside the executable are neither used nor copied.
     WriteText(program / "settings.ini", "vsync=0\n");
-    WriteText(program / "mod-list.ini", "a\n");
-    WriteText(program / "game-path.txt", "/games/lo/game\n");
     WriteText(program / "save/user00/slot.bin", "save");
-    WriteText(program / "profile/achievements.ini", "earned");
-    WriteText(program / "mods/a/mod.ini", "id=a");
-    WriteText(program / "cache/shaders/x.bin", "cache");
-    // RecompLauncher wrote its settings into the data folder before the start.
-    WriteText(recompdata / "settings.ini", "vsync=1\n");
-    // Saves already in the data folder are never replaced.
-    WriteText(recompdata / "save/user01/slot.bin", "newer");
-    // A copy cut short leaves .part items behind; they are cleared first.
-    WriteText(recompdata / "profile.part/stale.ini", "stale");
-    // An item that cannot be copied stops the copy.
-    Check(mkfifo((program / "mods/a/pipe").c_str(), 0600) == 0, "could not make a FIFO");
     os::user_paths::Initialize(program);
-    Check(!fs::exists(marker), "an interrupted copy wrote the marker");
-    Check(os::user_paths::PortableRoot(program) == program, "an interrupted copy left the program folder");
-    Check(!fs::exists(recompdata / "mods") && !fs::exists(recompdata / "mods.part"), "a failed item was left in place");
-    Check(!fs::exists(recompdata / "profile.part"), "a leftover .part item was kept");
-    // The items this run copied are taken back; what was there before stays.
-    Check(!fs::exists(recompdata / "profile") && !fs::exists(recompdata / "game-path.txt") &&
-          !fs::exists(recompdata / "settings.ini"), "a failed copy kept the items it had copied");
-    Check(!fs::exists(recompdata / ".copying-items"), "a failed copy kept its journal");
-    Check(ReadText(recompdata / "save/user01/slot.bin") == "newer", "a failed copy removed an existing save");
-
-    // That start played from the program folder, so its saves there are newer.
-    WriteText(program / "profile/achievements.ini", "earned more");
-    // A start that stopped before its marker leaves journaled items behind.
-    WriteText(recompdata / "mod-list.ini", "stale\n");
-    WriteText(recompdata / ".copying-items", "mod-list.ini\n");
-
-    // The next start finishes the copy.
-    fs::remove(program / "mods/a/pipe");
-    WriteText(recompdata / "settings.ini", "vsync=1\n");
-    os::user_paths::Initialize(program);
-    Check(fs::is_regular_file(marker), "the next start did not finish the copy");
-    Check(os::user_paths::PortableRoot(program) == recompdata, "finished copy did not use the data folder");
-    Check(ReadText(recompdata / "profile/achievements.ini") == "earned more", "the next start kept an older copy");
-    Check(!fs::exists(recompdata / ".copying-items"), "a finished copy kept its journal");
-    Check(ReadText(recompdata / "settings.ini") == "vsync=0\n", "old settings did not replace the launcher's");
-    Check(ReadText(recompdata / "mod-list.ini") == "a\n", "mod list not copied");
-    Check(ReadText(recompdata / "game-path.txt") == "/games/lo/game\n", "game path not copied");
-    Check(ReadText(recompdata / "mods/a/mod.ini") == "id=a", "mods not copied");
-    Check(ReadText(recompdata / "save/user01/slot.bin") == "newer", "existing saves were replaced");
-    Check(!fs::exists(recompdata / "save/user00"), "saves copied over an existing save folder");
-    Check(!fs::exists(recompdata / "cache"), "cache copied");
-    for (const auto& entry : fs::recursive_directory_iterator(recompdata))
-        Check(entry.path().extension() != ".part", "a .part item was left behind");
+    Check(os::user_paths::PortableRoot(program) == recompdata, "earlier files kept the program folder");
+    Check(fs::is_empty(recompdata), "earlier files were copied into the data folder");
     Check(ReadText(program / "settings.ini") == "vsync=0\n" && fs::exists(program / "save/user00/slot.bin"),
-          "the originals were changed");
+          "the earlier files were changed");
 
-    // A finished copy is not repeated.
-    WriteText(program / "settings.ini", "vsync=2\n");
-    WriteText(recompdata / "settings.ini", "vsync=1\n");
+    // The data folder wins over the AppImage's XDG layout too.
+    setenv("APPIMAGE", (root / "Lost Odyssey.AppImage").c_str(), 1);
     os::user_paths::Initialize(program);
-    Check(ReadText(recompdata / "settings.ini") == "vsync=1\n", "a finished copy ran again");
-    Check(os::user_paths::PortableRoot(program) == recompdata, "a finished copy left the data folder");
+    Check(os::user_paths::UsePortableLayout() && os::user_paths::PortableRoot(program) == recompdata,
+          "APPIMAGE took over from the data folder");
+    unsetenv("APPIMAGE");
 
     // Without the launcher nothing changes.
     unsetenv("RECOMPLAUNCHER_DATA");

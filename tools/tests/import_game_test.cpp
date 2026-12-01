@@ -947,7 +947,7 @@ void RunPrepareContentTest()
     const auto programPath = ReadText(exe / "game-path.txt");
     setenv("RECOMPLAUNCHER_DATA", launcherData.c_str(), 1);
     os::user_paths::Initialize(exe);
-    Require(ReadText(launcherData / "game-path.txt") == programPath, "launcher data did not take the earlier game path");
+    Require(!fs::exists(launcherData / "game-path.txt"), "launcher data copied the earlier game path");
     Require(run({{destination}, destination}) == 0, "launcher setup failed: " + errors.str());
     Require(ReadText(launcherData / "game-path.txt") == "game\n", "launcher setup did not write its data folder");
     Require(ReadText(exe / "game-path.txt") == programPath, "launcher setup changed the program folder's game path");

@@ -35,11 +35,11 @@ namespace os::user_paths
             IsExecutableDirWritable(executableDirectory);
 #else
         // RecompLauncher plays the unpacked AppImage from a folder of its own
-        // and passes a data folder: keep everything there, portable. Until
-        // the earlier files beside the executable are copied in, the layout
-        // below stays as before.
+        // and passes a data folder: keep everything there, portable.
+        std::error_code launcherDataError;
         if (const auto launcherData = launcher_data::Directory();
-            !launcherData.empty() && launcher_data::AdoptProgramFolder(executableDirectory, launcherData))
+            !launcherData.empty() &&
+            (std::filesystem::create_directories(launcherData, launcherDataError), !launcherDataError))
         {
             g_usePortableLayout = true;
             g_launcherDataRoot = launcherData;
