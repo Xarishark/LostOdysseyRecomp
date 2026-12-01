@@ -1104,6 +1104,11 @@ int main(int argc, char** argv)
         try { RunCompactionEstimateTest(); RunGameDataSharingProbeTest(); RunSharedArchiveTest(); return 0; }
         catch (const std::exception& error) { std::cerr << error.what() << std::endl; return 1; }
     }
+    if (argc > 1 && std::string(argv[1]) == "--prepare-build-version-test")
+    {
+        try { RunPrepareBuildVersionTest(); return 0; }
+        catch (const std::exception& error) { std::cerr << error.what() << std::endl; return 1; }
+    }
     if (argc > 1 && std::string(argv[1]) == "--prepare-content-test")
     {
         try { RunPrepareContentTest(); RunPrepareBuildVersionTest(); return 0; }
