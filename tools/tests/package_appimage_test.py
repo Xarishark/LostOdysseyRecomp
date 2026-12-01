@@ -152,7 +152,10 @@ class PackageAppImageTests(unittest.TestCase):
                 self.assertEqual(profile['saves'], ['{data}/save'])
                 self.assertEqual(profile['folders'], {'saves': [{'path': '{data}/save'}],
                                                       'mods': [{'path': '{data}/mods'}],
-                                                      'logs': [{'path': '{data}/logs'}]})
+                                                      'logs': [{'path': '{data}/logs'}],
+                                                      'game': [{'path': '{install}/game'}]})
+                self.assertTrue(profile['prepare']['keeps_copy'])
+                self.assertEqual(profile['prepare']['done'], ['{install}/game/disc1/default.xex'])
                 self.assertEqual(profile['start']['env'], {'LO_LOG_DIR': '{data}/logs', 'LO_NO_UPDATE': '1'})
                 rows = {row['id']: row for row in profile['settings']}
                 self.assertNotIn('backend', rows)

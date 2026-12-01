@@ -23,6 +23,8 @@ def profile():
         'saves': [{'path': '{data}/save'}],
         'mods': [{'path': '{data}/mods'}],
         'logs': [{'path': '{data}/logs'}],
+        # The build folder: with keeps_copy, the setup step rebuilds from what it kept there.
+        'game': [{'path': '{install}/game'}],
     }
     # Linux releases have Vulkan DLSS/FSR SR, but no XeSS, neural rendering
     # or frame generation. Keep shared row IDs and persisted values in sync.
