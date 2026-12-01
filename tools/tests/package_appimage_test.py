@@ -145,6 +145,8 @@ class PackageAppImageTests(unittest.TestCase):
                                  (output / 'LostOdysseyRecomp-linux-x64-v0.7.3.AppImage').read_bytes())
                 self.assertEqual(archive.getmember('LostOdysseyRecomp.AppImage').mode & 0o777, 0o755)
                 profile = json.load(archive.extractfile('recomplauncher.json'))
+                # The AppImage carries the same profile at its root.
+                self.assertEqual(json.loads((destination / 'recomplauncher.json').read_text(encoding='utf-8')), profile)
                 self.assertEqual(profile['prepare']['program'], ['LostOdysseyRecomp.AppImage'])
                 self.assertEqual(profile['config'][0]['file'], [{'path': '{data}/settings.ini'}])
                 self.assertEqual(profile['saves'], ['{data}/save'])

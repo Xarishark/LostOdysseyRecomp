@@ -36,14 +36,18 @@ def profile():
     return result
 
 
+def profile_bytes():
+    return (json.dumps(profile(), ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+
+
 def package(image, destination):
-    """The launcher reads a loose profile, not files inside an AppImage."""
+    """The same profile beside the AppImage, for launchers that read a loose file."""
     with tarfile.open(destination, 'w:gz') as archive:
         entry = archive.gettarinfo(image, arcname='LostOdysseyRecomp.AppImage')
         entry.mode = 0o755
         with image.open('rb') as source:
             archive.addfile(entry, source)
-        data = (json.dumps(profile(), ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+        data = profile_bytes()
         entry = tarfile.TarInfo('recomplauncher.json')
         entry.mode, entry.size = 0o644, len(data)
         archive.addfile(entry, io.BytesIO(data))
