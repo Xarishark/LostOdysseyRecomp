@@ -22,8 +22,10 @@ and logs.
    during its normal startup. The in-game importer remains available for additional content.
 
 Do not pick files inside the destination `game/` folder. The importer must be able to read the
-picked files for the duration of setup. RecompLauncher runs setup again after each new release,
-which imports the picked discs again, so keep them where they are. On Windows it may need
+picked files for the duration of setup. RecompLauncher runs setup again after each new release.
+A game that is already built returns at once, and one that needs building again rebuilds from
+the `game/` folder the last setup kept (the profile's `keeps_copy`), so the discs can be moved or
+deleted once the game is set up. Picking other discs imports them again. On Windows it may need
 substantial extra free space while replacing existing content; old selected slots remain until
 publication and game-path persistence succeed. Saves and graphics preferences remain in place.
 
@@ -78,6 +80,16 @@ as Unicode. The command runs before logs, updates, mods, windows or renderer ini
 It uses the same scanner and transactional importer as the game, and commits `game-path.txt`
 only after content publication. A failure to persist that path rolls the selected content back.
 It does not download or compile shaders, change graphics preferences, or start the game.
+
+The command holds the destination's `.import.lock` from start to finish. Once a setup has
+finished, it writes `.lo-build-version` in the destination: the build version (a constant in
+[`prepare_content.cpp`](../LostOdysseyRecomp/install/prepare_content.cpp), bumped when what setup
+makes changes) and the size, time and path of each picked file. It removes that file before
+writing anything, and any other import into the folder removes it too. When it matches this
+build and the same files, the command keeps `game-path.txt`, prints `progress 1 Already built`
+and exits with 0. Without any disc or DLC (`--prepare-content --destination=<game-folder>`, as
+the launcher runs it when the player no longer has the discs), it builds again from the
+destination's own `disc1`, or fails with exit code 1 and a last line asking for the discs.
 
 Progress is written and flushed to stdout as `progress 0.4 Importing Disc 2`.
 Failures go to stderr. Exit codes are 0 for success, 1 for an import failure, 2 for malformed
@@ -141,7 +153,7 @@ in `{install}/usr/bin`; they are not moved. Without `RECOMPLAUNCHER_DATA` (the A
 directly, the Flatpak, the XDG layout) nothing changes. User-provided `LO_SAVE_DIR` or `LO_LOG_FILE`
 overrides require corresponding launcher path adjustments.
 
-Setup imports to `{install}/game` and writes `game-path.txt` to `{data}`.
+Setup imports to `{install}/game`, the profile's `folders.game`, and writes `game-path.txt` to `{data}`.
 Neither imported content nor user settings are shipped in the bundle. Flatpak, macOS and Android
 packages do not ship a launcher profile. Flatpak integration requires separate sandbox/path work.
 
