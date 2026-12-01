@@ -127,13 +127,10 @@ shared Windows settings by `tools/recomplauncher_linux.py`; no second list of gr
 maintained. Vulkan DLSS and FSR upscaling remain available. DirectX, XeSS, neural-rendering and
 frame-generation controls are omitted because the Linux release does not build those paths.
 
-The current launcher copies standalone AppImages without extracting their contents, and only
-looks for a profile in the install folder. Putting JSON inside the AppImage therefore does not
-provide integration. Select the Linux Folder (`.tar.gz`) package in RecompLauncher. For automatic
-selection, the launcher catalog needs `assets.linux` set to
-`LostOdysseyRecomp-linux-x64-*.tar.gz`; otherwise its default asset ranking prefers the standalone
-AppImage. This game change does not modify the launcher catalog. For local testing, extract the
-bundle and use Developer tools → Add a build on that folder.
+The same profile is also at the root of the AppImage, as `/recomplauncher.json`. RecompLauncher
+reads it from the image, unpacks the AppImage into the game's folder and starts its `AppRun`, so
+the standalone AppImage and the `.tar.gz` bundle both carry the Linux profile. For local testing,
+extract the AppImage (`--appimage-extract`) and use Developer tools → Add a build on that folder.
 
 RecompLauncher runs the unpacked AppImage from the game's folder and passes `RECOMPLAUNCHER_DATA`
 (`{data}`). Given it, the game keeps everything it writes there, portable: `{data}/settings.ini`,
