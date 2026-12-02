@@ -164,7 +164,8 @@ packages do not ship a launcher profile. Flatpak integration requires separate s
   permissions, loose profile and XDG paths. These are synthetic packaging checks.
 - On Linux, run `tools/tests/recomplauncher_config_test.py --out out/launcher-config` to compile
   production settings bodies and round-trip every Windows and Linux choice, including spaced INI lines.
-- Build `LoImportGameTest` and run `--prepare-content-test` for synthetic headless-import tests.
+- Build `LoImportGameTest` and run `--prepare-content-test` for synthetic headless-import tests,
+  or `--prepare-build-version-test` for the build version and rebuilds without the discs alone.
 - In RecompLauncher, enable **Settings → Developers → Developer tools**, add the extracted build,
   and use **Check again** on its Developer tab. Each input checks the title ID only; our
   preparation command tells the discs apart and performs the authoritative scan.
